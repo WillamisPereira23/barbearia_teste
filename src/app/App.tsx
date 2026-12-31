@@ -66,7 +66,7 @@ export default function App() {
   const entrarGoogle = async () => { setAuthErro(null); await entrarComGoogle(); };
   const sair = async () => { try { await sairDoSupabase(); } catch (e) { setAuthErro(e instanceof Error ? e.message : 'Não foi possível sair.'); } };
   return <div className="max-w-5xl mx-auto px-4 pb-24">
-    <header className="flex flex-wrap items-center gap-3 py-4">
+    <header className="sticky top-0 z-40 -mx-4 flex flex-wrap items-center gap-3 border-b border-marfim/10 bg-fundo/95 px-4 py-4 backdrop-blur">
       {cfg.logo ? <img src={cfg.logo} alt="" className="size-10 rounded-full object-cover"/> : <BarberPole tamanho={5}/>}<b className="font-titulo text-xl mr-auto">{cfg.nome}</b>
       <button disabled={carregandoBanco} onClick={() => { void atualizarCatalogo(); setTela('inicio'); }} className="flex gap-1 p-2 disabled:opacity-50"><Scissors size={20}/>Início</button>
       {sessao && <button onClick={() => setTela('painel')} className="flex gap-1 p-2"><CalendarDays size={20}/>Agenda</button>}

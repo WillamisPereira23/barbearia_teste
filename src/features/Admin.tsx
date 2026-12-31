@@ -82,7 +82,7 @@ export function Admin({ onMudar }:{ banco:Banco; onMudar:(b:Banco)=>void }) {
         <select aria-label="Barbeiro" value={filtro} onChange={e => setFiltro(e.target.value)} className={campo}><option value="">Todos os barbeiros</option>{banco.profissionais.map(p => <option key={p.id} value={p.id}>{p.nome}</option>)}</select>
         <button className={botao} onClick={() => setForm({ clienteId:'', profissionalId:filtro, servicoIds:[], inicio:`${dia}T09:00`, status:'confirmado', pagamento:'' })}>Novo encaixe</button>
       </div>
-      {form && <div role="dialog" aria-label="Agendamento" className="fixed inset-0 z-10 bg-black/70 grid place-items-center p-4">
+      {form && <div role="dialog" aria-label="Agendamento" className="fixed inset-0 z-50 bg-black/70 grid place-items-center p-4">
         <div className="entrar bg-painel rounded-2xl p-5 w-full max-w-md max-h-full overflow-y-auto grid gap-3 border border-ambar/40">
           <label>Cliente<select value={form.clienteId} onChange={e => set({ clienteId:e.target.value })} className={`${campo} w-full`}><option value="">Selecione</option>{banco.clientes.map(c => <option key={c.id} value={c.id}>{c.nome}</option>)}</select></label>
           <label>Barbeiro<select value={form.profissionalId} onChange={e => set({ profissionalId:e.target.value })} className={`${campo} w-full`}><option value="">Selecione</option>{banco.profissionais.map(p => <option key={p.id} value={p.id}>{p.nome}</option>)}</select></label>
