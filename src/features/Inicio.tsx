@@ -1,5 +1,6 @@
 import { imagens } from '../data/imagens';
 import { VitrineServicos } from './Servicos.home';
+import { VitrinePacotes } from './Pacotes.home';
 import { Visita } from './Visita';
 import type { Banco } from '../types';
 export const reais = (c:number) => (c/100).toLocaleString('pt-BR', { style:'currency', currency:'BRL' });
@@ -19,6 +20,7 @@ export function Inicio({ banco, onAgendar }:{ banco:Banco; onAgendar:(id?:string
     <div className="grid gap-4 sm:grid-cols-3">{banco.profissionais.filter(p => p.ativo).map((p,i) => <article key={p.id} style={{ animationDelay:`${i*100}ms` }} className="entrar">
       <div className="cartao rounded-2xl bg-painel p-5"><img src={p.foto} alt={p.nome} className="size-20 rounded-full mb-3"/>
       <h3 className="font-titulo text-xl">{p.nome}</h3><p className="text-marfim/60">{p.especialidades}</p></div></article>)}</div>
+    <VitrinePacotes pacotes={banco.pacotes.filter(p => p.ativo)} onAgendar={() => onAgendar()}/>
     <Visita banco={banco} onAgendar={() => onAgendar()}/>
   </>;
 }

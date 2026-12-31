@@ -1,5 +1,5 @@
 import { supabase } from '../lib/supabase';
-import type { Agendamento, Banco, Cliente, Config, Profissional, Regra, Servico, Turno } from '../types';
+import type { Agendamento, Banco, Cliente, Config, PacotePopular, Profissional, Regra, Servico, Turno } from '../types';
 
 function clienteSupabase() {
   if (!supabase) throw new Error('Supabase não está configurado.');
@@ -23,7 +23,7 @@ export async function carregarBancoDoSupabase():Promise<Banco> {
   const comissaoBarbeiroQuery = role === 'barbeiro'
     ? client.rpc('barber_own_commission')
     : Promise.resolve({ data:[], error:null });
-  const [settings, services, professionals, comissoesBarbeiro, assignments, schedules, blocks, customers, appointments, appointmentServices] = await Promise.all([
+  const [settings, services, professionals, comissoesBarbeiro, assignments, schedules, blocks, customers, appointments, appointmentServices, packages] = await Promise.all([
     client.from('shop_settings').select('*').eq('id', 1).single(),
     client.from('services').select('*').order('name'),
     profissionaisQuery,
@@ -34,8 +34,9 @@ export async function carregarBancoDoSupabase():Promise<Banco> {
     client.from('customers').select('*').order('name'),
     client.from('appointments').select('*').order('starts_at', { ascending:false }),
     client.from('appointment_services').select('*'),
+    client.from('service_packages').select('*').order('sort_order').order('created_at'),
   ]);
-  for (const result of [settings, services, professionals, comissoesBarbeiro, assignments, schedules, blocks, customers, appointments, appointmentServices]) {
+  for (const result of [settings, services, professionals, comissoesBarbeiro, assignments, schedules, blocks, customers, appointments, appointmentServices, packages]) {
     if (result.error) throw result.error;
   }
 
@@ -115,10 +116,30 @@ export async function carregarBancoDoSupabase():Promise<Banco> {
   const fidelidade:Regra = {
     tipo:setting.loyalty_type, meta:setting.loyalty_goal, valor:setting.loyalty_value_cents,
   };
+  const pacotes:PacotePopular[] = (packages.data ?? []).map((p:any) => ({
+    id:p.id, nome:p.name, preco:p.price_cents, itens:p.items ?? [], popular:p.popular,
+    ativo:p.active, ordem:p.sort_order,
+  }));
   return {
     config, comissaoNoGratis:setting.commission_on_free, fidelidade,
-    servicos, profissionais:equipe, clientes, agendamentos,
+    servicos, pacotes, profissionais:equipe, clientes, agendamentos,
   };
+}
+
+export async function salvarPacoteNoSupabase(pacote:PacotePopular):Promise<Banco> {
+  const { error } = await clienteSupabase().from('service_packages').upsert({
+    id:pacote.id, name:pacote.nome.trim(), price_cents:pacote.preco,
+    items:pacote.itens.map(item => item.trim()).filter(Boolean), popular:pacote.popular,
+    active:pacote.ativo, sort_order:pacote.ordem, updated_at:new Date().toISOString(),
+  });
+  if (error) throw error;
+  return carregarBancoDoSupabase();
+}
+
+export async function excluirPacoteNoSupabase(id:string):Promise<Banco> {
+  const { error } = await clienteSupabase().from('service_packages').delete().eq('id', id);
+  if (error) throw error;
+  return carregarBancoDoSupabase();
 }
 
 export async function salvarServicoNoSupabase(servico:Servico):Promise<Banco> {

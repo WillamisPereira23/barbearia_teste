@@ -17,6 +17,7 @@ const Financeiro = lazy(() => import('./Financeiro').then(m => ({ default:m.Fina
 const Equipe = lazy(() => import('./Equipe').then(m => ({ default:m.Equipe })));
 const Clientes = lazy(() => import('./Clientes').then(m => ({ default:m.Clientes })));
 const ServicosTab = lazy(() => import('./Servicos').then(m => ({ default:m.Servicos })));
+const PacotesTab = lazy(() => import('./Pacotes').then(m => ({ default:m.Pacotes })));
 
 interface Form { id?:string; clienteId:string; profissionalId:string; servicoIds:string[]; inicio:string; status:Status; pagamento:string }
 
@@ -71,8 +72,9 @@ export function Admin({ onMudar }:{ banco:Banco; onMudar:(b:Banco)=>void }) {
 
   return <section className="entrar">
     <nav className="flex flex-wrap gap-2 mb-5">{['Dashboard','Agenda','Serviços','Equipe','Clientes','Fidelidade','Financeiro','Configurações'].map(n => <button key={n} onClick={() => setAba(n)} className={`rounded-full px-4 py-2 ${aba === n ? 'bg-ambar text-fundo' : 'bg-painel'}`}>{n}</button>)}</nav>
+    <nav className="mb-5 flex gap-2"><button onClick={() => setAba('Pacotes')} className={`rounded-full px-4 py-2 ${aba === 'Pacotes' ? 'bg-ambar text-fundo' : 'bg-painel'}`}>Pacotes</button></nav>
     <Suspense fallback={<p className="py-6" aria-live="polite">Carregando aba…</p>}>
-    {aba === 'Dashboard' ? <Dashboard banco={banco}/> : aba === 'Configurações' ? <Configuracoes banco={banco} onMudar={atualizarBanco}/> : aba === 'Fidelidade' ? <RegraFidelidade banco={banco} onMudar={atualizarBanco}/> : aba === 'Financeiro' ? <Financeiro banco={banco}/> : aba === 'Equipe' ? <Equipe banco={banco} onMudar={atualizarBanco}/> : aba === 'Clientes' ? <Clientes banco={banco} onMudar={atualizarBanco}/> : aba === 'Serviços' ? <ServicosTab banco={banco} onMudar={atualizarBanco}/> : <>
+    {aba === 'Pacotes' ? <PacotesTab banco={banco} onMudar={atualizarBanco}/> : aba === 'Dashboard' ? <Dashboard banco={banco}/> : aba === 'Configurações' ? <Configuracoes banco={banco} onMudar={atualizarBanco}/> : aba === 'Fidelidade' ? <RegraFidelidade banco={banco} onMudar={atualizarBanco}/> : aba === 'Financeiro' ? <Financeiro banco={banco}/> : aba === 'Equipe' ? <Equipe banco={banco} onMudar={atualizarBanco}/> : aba === 'Clientes' ? <Clientes banco={banco} onMudar={atualizarBanco}/> : aba === 'Serviços' ? <ServicosTab banco={banco} onMudar={atualizarBanco}/> : <>
       <h1 className="font-titulo font-extrabold text-3xl mb-4">Agenda geral</h1>
       <div className="flex flex-wrap gap-2 mb-4">
         <input aria-label="Data" type="date" value={dia} onChange={e => e.target.value && setDia(e.target.value)} className={campo}/>
