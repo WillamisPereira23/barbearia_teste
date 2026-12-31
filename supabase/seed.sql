@@ -1,0 +1,2 @@
+-- Os dados iniciais de configuração e serviços são inseridos pela migração
+-- 20261229000100_initial_schema.sql para também estarem presentes no banco remoto.

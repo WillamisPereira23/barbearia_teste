@@ -1,0 +1,123 @@
+@import "tailwindcss";
+
+@theme {
+    --color-fundo: #17191c;
+    --color-painel: #212429;
+    --color-marfim: #f3eee3;
+    --color-ambar: #e3a53a;
+    --font-titulo: "Bricolage Grotesque", sans-serif;
+    --font-sans: "Manrope", sans-serif;
+    --font-destaque: "Bebas Neue", sans-serif;
+}
+
+body {
+    background: var(--color-fundo);
+    color: var(--color-marfim)
+}
+
+button {
+    cursor: pointer
+}
+
+:focus-visible {
+    outline: 2px solid var(--color-ambar);
+    outline-offset: 3px
+}
+
+.entrar {
+    animation: entrar .5s cubic-bezier(.2, .8, .2, 1) both
+}
+
+.cartao {
+    transition: transform .25s, box-shadow .25s
+}
+
+.cartao:hover {
+    transform: translateY(-4px);
+    box-shadow: 0 14px 30px #0006
+}
+
+.poste3d {
+    display: inline-flex;
+    flex-direction: column;
+    align-items: center;
+    width: 3em;
+    filter: drop-shadow(0 0 .5em #e3a53a55);
+    animation: flutuar 3s ease-in-out infinite
+}
+
+.poste3d i {
+    display: block;
+    position: relative;
+    font-style: normal
+}
+
+.esfera {
+    width: 1.5em;
+    height: 1.5em;
+    margin-bottom: -.2em;
+    border-radius: 50%;
+    background: radial-gradient(circle at 32% 28%, #fff, #d9d4c8 18%, #7d7a73 55%, #2b2c2e)
+}
+
+.tampa {
+    width: 3em;
+    height: 1em;
+    z-index: 1;
+    border-radius: 50%/35%;
+    background: linear-gradient(90deg, #26272a, #8b877e 18%, #fffaf0 34%, #77736b 58%, #c9a15a 82%, #2a2418);
+    box-shadow: 0 .15em .3em #000a
+}
+
+.tampa.base {
+    border-radius: 50%/45%;
+    height: 1.2em
+}
+
+.poste3d .vidro {
+    width: 2.3em;
+    height: 7em;
+    margin: -.2em 0;
+    overflow: hidden;
+    border-radius: .3em
+}
+
+.faixas {
+    position: absolute !important;
+    inset: -5em 0 0;
+    background: repeating-linear-gradient(35deg, #e3a53a 0 .7em, #f8f3e8 .7em 1.4em, #2f4a7a 1.4em 2.1em, #f8f3e8 2.1em 2.8em);
+    animation: girar 1.8s linear infinite
+}
+
+.vidro::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(90deg, #000c, #0004 14%, #fff0 26%, #ffffffc0 33%, #fff1 44%, #0000 62%, #0007 84%, #000d 93%, #fff4)
+}
+
+@keyframes girar {
+    to {
+        transform: translateY(calc(2.8em / .5736))
+    }
+}
+
+@keyframes flutuar {
+    50% {
+        transform: translateY(-.4em)
+    }
+}
+
+@keyframes entrar {
+    from {
+        opacity: 0;
+        transform: translateY(16px)
+    }
+}
+
+@media (prefers-reduced-motion:reduce) {
+    * {
+        animation: none !important;
+        transition: none !important
+    }
+}
