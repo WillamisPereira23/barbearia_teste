@@ -8,10 +8,26 @@ function clienteSupabase() {
 
 export async function carregarBancoDoSupabase():Promise<Banco> {
   const client = clienteSupabase();
-  const [settings, services, professionals, assignments, schedules, blocks, customers, appointments, appointmentServices] = await Promise.all([
+  const { data:authData, error:erroAuth } = await client.auth.getUser();
+  if (erroAuth) throw erroAuth;
+  let role:string|null = null;
+  if (authData.user) {
+    const { data:vinculo, error:erroVinculo } = await client.from('user_roles')
+      .select('role').eq('user_id', authData.user.id).maybeSingle();
+    if (erroVinculo) throw erroVinculo;
+    role = vinculo?.role ?? null;
+  }
+  const profissionaisQuery = role === 'admin'
+    ? client.rpc('admin_list_professionals')
+    : client.from('professionals').select('id, name, photo_url, specialties, active').order('name');
+  const comissaoBarbeiroQuery = role === 'barbeiro'
+    ? client.rpc('barber_own_commission')
+    : Promise.resolve({ data:[], error:null });
+  const [settings, services, professionals, comissoesBarbeiro, assignments, schedules, blocks, customers, appointments, appointmentServices] = await Promise.all([
     client.from('shop_settings').select('*').eq('id', 1).single(),
     client.from('services').select('*').order('name'),
-    client.from('professionals').select('*').order('name'),
+    profissionaisQuery,
+    comissaoBarbeiroQuery,
     client.from('professional_services').select('*'),
     client.from('professional_weekly_schedule').select('*'),
     client.from('professional_blocks').select('*'),
@@ -19,7 +35,7 @@ export async function carregarBancoDoSupabase():Promise<Banco> {
     client.from('appointments').select('*').order('starts_at', { ascending:false }),
     client.from('appointment_services').select('*'),
   ]);
-  for (const result of [settings, services, professionals, assignments, schedules, blocks, customers, appointments, appointmentServices]) {
+  for (const result of [settings, services, professionals, comissoesBarbeiro, assignments, schedules, blocks, customers, appointments, appointmentServices]) {
     if (result.error) throw result.error;
   }
 
@@ -60,12 +76,14 @@ export async function carregarBancoDoSupabase():Promise<Banco> {
     lista.push({ id:row.id, inicio:row.starts_at, fim:row.ends_at, motivo:row.reason });
     bloqueios.set(row.professional_id, lista);
   }
+  const comissoes = new Map<string,number>((comissoesBarbeiro.data ?? []).map((p:any) => [p.professional_id, Number(p.commission_percent)]));
   const equipe:Profissional[] = (professionals.data ?? []).map((p:any) => {
     const semana = escalas.get(p.id) ?? Array<Turno|null>(7).fill(null);
     const turnoBase = semana.find((turno):turno is Turno => !!turno) ?? { inicio:String(setting.opens_at).slice(0,5), fim:String(setting.closes_at).slice(0,5), pausaIni:'', pausaFim:'' };
     return {
       id:p.id, nome:p.name, foto:p.photo_url ?? '', especialidades:p.specialties ?? '',
-      bio:p.bio ?? '', telefone:p.phone ?? '', email:p.email ?? '', comissao:Number(p.commission_percent), ativo:p.active,
+      bio:p.bio ?? '', telefone:p.phone ?? '', email:p.email ?? '',
+      comissao:Number(p.commission_percent ?? comissoes.get(p.id) ?? 0), ativo:p.active,
       servicos:servicosPorProfissional.get(p.id) ?? [], ajustes:ajustesPorProfissional.get(p.id) ?? {}, semana,
       bloqueios:bloqueios.get(p.id) ?? [],
       jornada:{ dias:semana.flatMap((turno,index) => turno ? [index] : []), inicio:turnoBase.inicio, fim:turnoBase.fim, pausa:[turnoBase.pausaIni,turnoBase.pausaFim] },
