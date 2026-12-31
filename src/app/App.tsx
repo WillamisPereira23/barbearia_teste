@@ -1,7 +1,7 @@
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { Scissors, CalendarDays, LogOut } from 'lucide-react';
-import { carregar } from '../repositories/db';
 import { entrarComGoogle, observarSessao, sairDoSupabase } from '../services/auth';
+import { carregarCatalogoPublicoNoSupabase } from '../services/public-data';
 import { BarberPole } from '../components/BarberPole';
 import { Rodape } from '../components/Rodape';
 import { Entrar } from '../features/Entrar';
@@ -15,13 +15,26 @@ import type { Banco, Sessao } from '../types';
 
 export default function App() {
   const [banco, setBanco] = useState<Banco|null>(null);
+  const [erroBanco, setErroBanco] = useState<string|null>(null);
+  const [carregandoBanco, setCarregandoBanco] = useState(true);
   const [sessao, setSessao] = useState<Sessao|null>(null);
   const [authCarregando, setAuthCarregando] = useState(true);
   const [authErro, setAuthErro] = useState<string|null>(null);
   const [tela, setTela] = useState<'inicio'|'painel'|'agendar'|'entrar'>('inicio');
   const [inicial, setInicial] = useState<string|undefined>(() => sessionStorage.getItem('servico-apos-google') ?? undefined);
   const reservaAposLogin = useRef(sessionStorage.getItem('reserva-apos-google') === 'sim');
-  useEffect(() => { const t = setTimeout(() => setBanco(carregar()), 1400); return () => clearTimeout(t); }, []);
+  const atualizarCatalogo = useCallback(async () => {
+    setCarregandoBanco(true);
+    setErroBanco(null);
+    try {
+      setBanco(await carregarCatalogoPublicoNoSupabase());
+    } catch (e) {
+      setErroBanco(e instanceof Error ? e.message : 'NÃ£o foi possÃ­vel carregar os dados da barbearia.');
+    } finally {
+      setCarregandoBanco(false);
+    }
+  }, []);
+  useEffect(() => { void atualizarCatalogo(); }, [atualizarCatalogo]);
   useEffect(() => observarSessao((s, erro) => {
     setSessao(s); setAuthErro(erro); setAuthCarregando(false);
     if (!s && erro) setTela('entrar');
@@ -44,7 +57,9 @@ export default function App() {
       return destino;
     });
   }), []);
-  if (!banco) return <div className="h-screen grid place-items-center" aria-label="Carregando"><BarberPole tamanho={20}/></div>;
+  if (!banco) return <div className="h-screen grid place-items-center p-6 text-center" aria-live="polite">
+    {carregandoBanco ? <BarberPole tamanho={20}/> : <section className="max-w-lg"><h1 className="font-titulo text-2xl">NÃ£o foi possÃ­vel carregar a barbearia</h1><p role="alert" className="my-4 text-ambar">{erroBanco}</p><button className="rounded-full bg-ambar px-5 py-3 font-semibold text-fundo" onClick={() => void atualizarCatalogo()}>Tentar novamente</button></section>}
+  </div>;
 
   const cfg = getConfig(banco);
   const entrarGoogle = async () => { setAuthErro(null); await entrarComGoogle(); };
@@ -52,12 +67,13 @@ export default function App() {
   return <div className="max-w-5xl mx-auto px-4 pb-24">
     <header className="flex flex-wrap items-center gap-3 py-4">
       {cfg.logo ? <img src={cfg.logo} alt="" className="size-10 rounded-full object-cover"/> : <BarberPole tamanho={5}/>}<b className="font-titulo text-xl mr-auto">{cfg.nome}</b>
-      <button onClick={() => { setBanco(carregar()); setTela('inicio'); }} className="flex gap-1 p-2"><Scissors size={20}/>Início</button>
-      {sessao && <button onClick={() => { setBanco(carregar()); setTela('painel'); }} className="flex gap-1 p-2"><CalendarDays size={20}/>Agenda</button>}
+      <button disabled={carregandoBanco} onClick={() => { void atualizarCatalogo(); setTela('inicio'); }} className="flex gap-1 p-2 disabled:opacity-50"><Scissors size={20}/>Início</button>
+      {sessao && <button onClick={() => setTela('painel')} className="flex gap-1 p-2"><CalendarDays size={20}/>Agenda</button>}
       {!sessao && <button onClick={() => { reservaAposLogin.current = false; sessionStorage.removeItem('reserva-apos-google'); sessionStorage.removeItem('servico-apos-google'); sessionStorage.setItem('login-apos-google', 'sim'); setAuthErro(null); setTela('entrar'); }} className="p-2">Entrar</button>}
       {sessao && <span className="text-sm text-marfim/70">{sessao.nome}</span>}
       {sessao && <button aria-label="Sair" title="Sair" onClick={() => void sair()} className="p-2"><LogOut size={20}/></button>}
     </header>
+    {erroBanco && <p role="alert" className="mb-3 rounded-lg border border-ambar/40 bg-painel p-3 text-ambar">NÃ£o foi possÃ­vel atualizar os dados da barbearia: {erroBanco}</p>}
     <main key={tela + sessao?.id}>{tela === 'entrar' ? <Entrar onEntrar={entrarGoogle} erro={authErro} carregando={authCarregando}/> : tela === 'agendar' ? <Agendamento inicial={inicial} banco={banco} sessao={sessao} onFim={b => { sessionStorage.removeItem('servico-apos-google'); setBanco(b); setTela('inicio'); }}/>
       : tela === 'painel' && sessao?.perfil === 'admin' ? <Admin banco={banco} onMudar={setBanco}/>
       : tela === 'painel' && sessao?.perfil === 'barbeiro' ? <Barbeiro banco={banco} id={sessao.id} onMudar={setBanco}/>

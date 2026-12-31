@@ -2,7 +2,6 @@ import { useEffect, useState } from 'react';
 import { diaISO } from '../services/agenda';
 import { rotulos } from '../services/atendimento';
 import { salvarAgendamentoAdministrativoNoSupabase } from '../services/admin-data';
-import type { Form } from '../services/admin';
 import { Vazio, useToast } from '../components/ui';
 import { hora } from '../components/Horarios';
 import { reais } from './Inicio';
@@ -15,6 +14,8 @@ import { Clientes } from './Clientes';
 import { Servicos, campo, botao } from './Servicos';
 import { carregarBancoDoSupabase } from '../services/admin-data';
 import type { Banco, Status } from '../types';
+
+interface Form { id?:string; clienteId:string; profissionalId:string; servicoIds:string[]; inicio:string; status:Status; pagamento:string }
 
 export function Admin({ onMudar }:{ banco:Banco; onMudar:(b:Banco)=>void }) {
   const avisar = useToast();
