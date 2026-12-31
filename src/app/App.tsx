@@ -1,17 +1,18 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { lazy, Suspense, useCallback, useEffect, useRef, useState } from 'react';
 import { Scissors, CalendarDays, LogOut } from 'lucide-react';
 import { entrarComGoogle, observarSessao, sairDoSupabase } from '../services/auth';
 import { carregarCatalogoPublicoNoSupabase } from '../services/public-data';
 import { BarberPole } from '../components/BarberPole';
 import { Rodape } from '../components/Rodape';
-import { Entrar } from '../features/Entrar';
 import { getConfig } from '../services/config';
-import { Inicio } from '../features/Inicio';
-import { Agendamento } from '../features/Agendamento';
-import { Barbeiro } from '../features/Barbeiro';
-import { Admin } from '../features/Admin';
-import { Painel } from '../features/Painel';
 import type { Banco, Sessao } from '../types';
+
+const Entrar = lazy(() => import('../features/Entrar').then(m => ({ default:m.Entrar })));
+const Inicio = lazy(() => import('../features/Inicio').then(m => ({ default:m.Inicio })));
+const Agendamento = lazy(() => import('../features/Agendamento').then(m => ({ default:m.Agendamento })));
+const Barbeiro = lazy(() => import('../features/Barbeiro').then(m => ({ default:m.Barbeiro })));
+const Admin = lazy(() => import('../features/Admin').then(m => ({ default:m.Admin })));
+const Painel = lazy(() => import('../features/Painel').then(m => ({ default:m.Painel })));
 
 export default function App() {
   const [banco, setBanco] = useState<Banco|null>(null);
@@ -74,7 +75,7 @@ export default function App() {
       {sessao && <button aria-label="Sair" title="Sair" onClick={() => void sair()} className="p-2"><LogOut size={20}/></button>}
     </header>
     {erroBanco && <p role="alert" className="mb-3 rounded-lg border border-ambar/40 bg-painel p-3 text-ambar">NÃ£o foi possÃ­vel atualizar os dados da barbearia: {erroBanco}</p>}
-    <main key={tela + sessao?.id}>{tela === 'entrar' ? <Entrar onEntrar={entrarGoogle} erro={authErro} carregando={authCarregando}/> : tela === 'agendar' ? <Agendamento inicial={inicial} banco={banco} sessao={sessao} onFim={b => { sessionStorage.removeItem('servico-apos-google'); setBanco(b); setTela('inicio'); }}/>
+    <main key={tela + sessao?.id}><Suspense fallback={<section className="entrar py-8" aria-live="polite">Carregando tela…</section>}>{tela === 'entrar' ? <Entrar onEntrar={entrarGoogle} erro={authErro} carregando={authCarregando}/> : tela === 'agendar' ? <Agendamento inicial={inicial} banco={banco} sessao={sessao} onFim={b => { sessionStorage.removeItem('servico-apos-google'); setBanco(b); setTela('inicio'); }}/>
       : tela === 'painel' && sessao?.perfil === 'admin' ? <Admin banco={banco} onMudar={setBanco}/>
       : tela === 'painel' && sessao?.perfil === 'barbeiro' ? <Barbeiro banco={banco} id={sessao.id} onMudar={setBanco}/>
       : tela === 'painel' && sessao ? <Painel banco={banco} sessao={sessao} onMudar={setBanco}/>
@@ -83,7 +84,7 @@ export default function App() {
         if (sessao) setTela('agendar');
         else { reservaAposLogin.current = true; sessionStorage.removeItem('login-apos-google'); sessionStorage.setItem('reserva-apos-google', 'sim'); if (id) sessionStorage.setItem('servico-apos-google', id); else sessionStorage.removeItem('servico-apos-google'); setAuthErro(null); setTela('entrar'); }
         scrollTo(0,0);
-      }}/>}</main>
+      }}/>}</Suspense></main>
     <Rodape nome={cfg.nome}/>
   </div>;
 }
