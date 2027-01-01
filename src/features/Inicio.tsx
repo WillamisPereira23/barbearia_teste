@@ -7,7 +7,7 @@ export const reais = (c:number) => (c/100).toLocaleString('pt-BR', { style:'curr
 
 export function Inicio({ banco, onAgendar }:{ banco:Banco; onAgendar:(id?:string)=>void }) {
   return <>
-    <section className="entrar relative overflow-hidden rounded-3xl bg-painel bg-cover bg-center min-h-80 flex items-end"
+    <section className="entrar relative overflow-hidden rounded-3xl bg-painel bg-cover bg-center h-[60rem] flex items-end"
       style={{ backgroundImage:`linear-gradient(0deg,#17191cf2,#17191c40),url(${banner})` }}>
       <div className="p-6 sm:p-10">
         <h1 className="font-titulo font-extrabold text-4xl sm:text-6xl max-w-xl leading-none">Seu horário, sem fila de espera.</h1>
